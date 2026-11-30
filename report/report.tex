@@ -372,6 +372,33 @@ features, database puzzles.}
 \label{fig:feat}
 \end{figure}
 
+\paragraph{A$^*$ versus IDA$^*$.}
+We ran both with $h_2$ on 5 database puzzles per $\OPT=1..14$ (IDA$^*$ capped
+at $2\cdot10^5$ expansions). Table~\ref{tab:ida} shows that IDA$^*$ trades memory
+for time very badly here. Its expansions grow by roughly a factor of 7--30 per
+extra move, and from $\OPT=10$ on it hits the cap on 20 of 25 puzzles, which A$^*$
+solves in about 30\,ms while storing about $10^3$ layouts. The cause is
+transpositions: independent moves commute, so many paths reach the same layout,
+and IDA$^*$ only detects repeats on the current path. For Rush Hour the stored
+state space is small enough that A$^*$ (or BFS) is the better choice.
+
+\begin{table}[t]
+\centering\small
+\begin{tabular}{rrrrrr}
+\toprule
+$\OPT$ & A$^*$ expanded & A$^*$ stored & A$^*$ time (ms) & IDA$^*$ expanded & IDA$^*$ time (ms)\\
+\midrule
+6  & 17  & 80   & 0.8  & 32 & 1.7\\
+8  & 59  & 94   & 3.1  & 1{,}266 & 95\\
+9  & 143 & 518  & 7.2  & 8{,}955 & 732\\
+10 & 539 & 752  & 19.2 & $>2\cdot10^5$ (3/5 capped) & $>1.2\cdot10^4$\\
+14 & 1{,}232 & 1{,}342 & 31.4 & $>2\cdot10^5$ (5/5 capped) & $>1.4\cdot10^4$\\
+\bottomrule
+\end{tabular}
+\caption{A$^*$ versus IDA$^*$ with $h_2$ on database puzzles (medians of 5).}
+\label{tab:ida}
+\end{table}
+
 \paragraph{Uniqueness is rare.}
 Only 9 of the 1{,}260 puzzles have a unique optimal solution, all with
 $\OPT\le10$. The median $N$ is 32 for $\OPT\le 10$ and grows to over $5\cdot10^5$
