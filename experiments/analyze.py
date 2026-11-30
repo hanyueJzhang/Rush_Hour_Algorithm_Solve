@@ -41,8 +41,9 @@ def main(path):
               f"time={statistics.median(f(s + '_time')) * 1000:8.1f} ms")
     print("\nSpearman correlation with solver effort:")
     targets = ["opt", "bfs_expanded", "astar_h2_expanded"]
-    if rows[0].get("component"):
-        targets.append("component")
+    for extra in ("component", "cluster"):
+        if rows[0].get(extra):
+            targets.append(extra)
     feats = ["blockers", "density", "k", "opt", "n_optimal_capped"]
     print("  " + " " * 18 + "".join(f"{t:>18s}" for t in targets))
     for a in feats:

@@ -22,9 +22,9 @@ Assumed final deadline: about Fri 2026-12-11 (to confirm). Status: ✅ done · �
 ## Phase 3 — Data & experiments (Tue 12/1 – Sat 12/5) · Xin
 - ✅ 3.1 Random generator + "hardest layout in component"
 - ✅ 3.2 Experiment harness → CSV (OPT, N, features, expansions, time)
-- 🔄 3.3 Loader for Fogleman's 6×6 database: code done (`rushhour/dataset.py`); **needs rush.txt downloaded into data/** (sandbox can't reach the site), then run `check_convention`
-- 🔄 3.4 Exp A — correctness: BFS / A*-h1 / A*-h2 agree on all 75 hard 6×6 generated instances; rerun on the database
-- 🔄 3.5 Exp B (preliminary on 75 instances, `results/exp_6x6_hard.csv`, `python -m experiments.analyze`) — difficulty: features (blockers, density, k) vs effort (OPT, expansions, |component|, N); Spearman correlations
+- ✅ 3.3 Database loader; convention check: our BFS OPT = database move count on 320/320 sampled puzzles (incl. the 20 hardest). 476,118 of 2,577,412 boards have no walls and fit our formulation
+- ✅ 3.4 Exp A — correctness: BFS / A*-h1 / A*-h2 agree on 75 generated + 1,260 database puzzles (`results/db_6x6.csv`, `experiments/run_database.py`)
+- 🔄 3.5 Exp B — difficulty on 1,260 database puzzles (30 per OPT level 1–51): k ρ=0.62, density ρ=0.59, blockers ρ=0.27 with OPT. A* saves 87% expansions on easy puzzles but only 19% on OPT 41–51, and is slower in wall-clock overall. Remaining: plots, write-up
 - ⬜ 3.6 Exp C — generalization: n = 6..10, density sweep, lengths {2,3} vs {2,3,4}; state-space growth, % solvable, A* savings vs BFS, A* vs IDA* time/memory
 - ⬜ 3.7 Plots
 
@@ -35,4 +35,6 @@ Assumed final deadline: about Fri 2026-12-11 (to confirm). Status: ✅ done · �
 - ⬜ 4.4 Proofread, freeze numbers, submit (Fri 12/11)
 
 ## Optional
+- ⬜ Walls (fixed blocked cells): 81% of the database uses them; easy to add as an extension
+- ⬜ Count optimal solutions up to 'same vehicle, different distance' — almost no puzzle is UNIQUE under the strict definition
 - ⬜ Klotski extension (only if everything above is finished)
