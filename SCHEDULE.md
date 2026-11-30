@@ -10,7 +10,7 @@ Assumed final deadline: about Fri 2026-12-11 (to confirm). Status: ✅ done · �
 - ✅ 1.1 State (one int per vehicle), legal moves, board text format
 - ✅ 1.2 BFS → Problems 1 & 2 (OPT + a solution, verified by `check_solution`)
 - ✅ 1.3 Optimal-solution counting → Problem 3 (formulation example: OPT = 3, N = 5)
-- ✅ 1.4 Unit tests (7 passing)
+- ✅ 1.4 Unit tests (8 passing)
 - ⬜ 1.5 Write up: BFS optimality proof, counting proof (move ↔ path bijection), O(|R|·k·max(n,m)) bound
 
 ## Phase 2 — Heuristic search (Tue 12/1 – Thu 12/3) · Qinchuan
@@ -22,9 +22,9 @@ Assumed final deadline: about Fri 2026-12-11 (to confirm). Status: ✅ done · �
 ## Phase 3 — Data & experiments (Tue 12/1 – Sat 12/5) · Xin
 - ✅ 3.1 Random generator + "hardest layout in component"
 - ✅ 3.2 Experiment harness → CSV (OPT, N, features, expansions, time)
-- ⬜ 3.3 Loader for Fogleman's public 6×6 database (check move-count convention vs ours)
-- ⬜ 3.4 Exp A — correctness: all solvers agree on OPT (large batch)
-- ⬜ 3.5 Exp B — difficulty: features (blockers, density, k) vs effort (OPT, expansions, |component|, N); Spearman correlations
+- 🔄 3.3 Loader for Fogleman's 6×6 database: code done (`rushhour/dataset.py`); **needs rush.txt downloaded into data/** (sandbox can't reach the site), then run `check_convention`
+- 🔄 3.4 Exp A — correctness: BFS / A*-h1 / A*-h2 agree on all 75 hard 6×6 generated instances; rerun on the database
+- 🔄 3.5 Exp B (preliminary on 75 instances, `results/exp_6x6_hard.csv`, `python -m experiments.analyze`) — difficulty: features (blockers, density, k) vs effort (OPT, expansions, |component|, N); Spearman correlations
 - ⬜ 3.6 Exp C — generalization: n = 6..10, density sweep, lengths {2,3} vs {2,3,4}; state-space growth, % solvable, A* savings vs BFS, A* vs IDA* time/memory
 - ⬜ 3.7 Plots
 

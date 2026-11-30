@@ -68,3 +68,11 @@ def test_heuristics_admissible_on_hard_layouts():
         assert h_blockers_plus(inst, inst.start) <= opt
         assert idastar(inst, h_blockers_plus, max_depth=opt)[0] == opt
     assert found > 0
+
+
+def test_dataset_board_parsing():
+    from rushhour.dataset import board_to_instance
+    # Formulation example in Fogleman's format: 'A' is the target, 'o' empty.
+    board = "oooDDo" "oooBoo" "AAoBoo" "ooCCCo" "oooooo" "oooooo"
+    inst = board_to_instance(board)
+    assert bfs_count(inst) == (3, 5)
