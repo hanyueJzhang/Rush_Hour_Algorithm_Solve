@@ -44,7 +44,7 @@ XX.A..
 ......
 """)
 print(bfs_count(inst))               # (3, 5)
-print(astar(inst, h_blockers_plus))  # (3, [(3, 1), (1, -1), (0, 0)])  (0, 0) = OUT
+print(astar(inst, h_blockers_plus))  # (3, [(2, -2), (1, 2), (0, 0)])  vehicle ids: X=0, A=1, B=2, C=3; (0, 0) = OUT
 ```
 
 Board format: one line per row, `.` empty, `XX` the target (its row is the exit row,
