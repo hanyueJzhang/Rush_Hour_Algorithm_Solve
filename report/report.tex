@@ -375,7 +375,7 @@ features, database puzzles.}
 \paragraph{A$^*$ versus IDA$^*$.}
 We ran both with $h_2$ on 5 database puzzles per $\OPT=1..14$ (IDA$^*$ capped
 at $2\cdot10^5$ expansions). Table~\ref{tab:ida} shows that IDA$^*$ trades memory
-for time very badly here. Its expansions grow by roughly a factor of 7--30 per
+for time very badly here. Its expansions grow by a factor of about 3--15 per
 extra move, and from $\OPT=10$ on it hits the cap on 20 of 25 puzzles, which A$^*$
 solves in about 30\,ms while storing about $10^3$ layouts. The cause is
 transpositions: independent moves commute, so many paths reach the same layout,
