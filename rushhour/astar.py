@@ -18,7 +18,8 @@ __all__ = ["astar", "h_zero", "h_blockers", "h_blockers_plus"]
 _GOAL = ("GOAL",)
 
 
-def astar(inst: Instance, h=h_blockers, stats: Optional[dict] = None):
+def astar(inst: Instance, h=h_blockers, stats: Optional[dict] = None,
+          max_states: Optional[int] = None):
     """Return (OPT, solution) or (None, None)."""
     start = inst.start
     tie = itertools.count()
@@ -45,6 +46,11 @@ def astar(inst: Instance, h=h_blockers, stats: Optional[dict] = None):
             return len(seq), seq
         closed.add(s)
         expanded += 1
+        if max_states and len(gcost) > max_states:
+            if stats is not None:
+                stats.update(expanded=expanded, generated=len(gcost), peak_frontier=peak,
+                             capped=True)
+            return None, None
         gs = gcost[s]
         grid = inst.occupancy(s)
         succ = []

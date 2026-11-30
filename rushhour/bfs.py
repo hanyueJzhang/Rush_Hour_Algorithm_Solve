@@ -24,8 +24,11 @@ def _reconstruct(parent: Dict[State, Tuple[State, Move]], s: State) -> List[Move
     return seq
 
 
-def bfs_solve(inst: Instance, stats: Optional[dict] = None):
-    """Return (OPT, solution) or (None, None) if unsolvable."""
+def bfs_solve(inst: Instance, stats: Optional[dict] = None, max_states: Optional[int] = None):
+    """Return (OPT, solution) or (None, None) if unsolvable.
+
+    With max_states, gives up once more layouts were generated (stats["capped"] = True).
+    """
     start = inst.start
     parent: Dict[State, Optional[Tuple[State, Move]]] = {start: None}
     layer = [start]
@@ -47,6 +50,10 @@ def bfs_solve(inst: Instance, stats: Optional[dict] = None):
                     nxt.append(t)
         layer = nxt
         depth += 1
+        if max_states and len(parent) > max_states:
+            if stats is not None:
+                stats.update(expanded=expanded, generated=len(parent), capped=True)
+            return None, None
     if stats is not None:
         stats.update(expanded=expanded, generated=len(parent))
     return None, None

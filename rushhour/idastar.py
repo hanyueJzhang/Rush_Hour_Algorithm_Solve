@@ -13,7 +13,12 @@ from .heuristics import h_blockers
 from .model import OUT, Instance
 
 
-def idastar(inst: Instance, h=h_blockers, max_depth: int = 60, stats: Optional[dict] = None):
+class _Budget(Exception):
+    pass
+
+
+def idastar(inst: Instance, h=h_blockers, max_depth: int = 60, stats: Optional[dict] = None,
+            max_expanded: Optional[int] = None):
     """Return (OPT, solution), or (None, None) if no solution of length <= max_depth."""
     path_states = [inst.start]
     on_path = {inst.start}
@@ -31,6 +36,8 @@ def idastar(inst: Instance, h=h_blockers, max_depth: int = 60, stats: Optional[d
             moves.append(OUT)
             return True
         expanded += 1
+        if max_expanded and expanded > max_expanded:
+            raise _Budget
         nxt_bound = math.inf
         for mv in inst.moves(s, grid):
             t = inst.apply(s, mv)
@@ -46,7 +53,12 @@ def idastar(inst: Instance, h=h_blockers, max_depth: int = 60, stats: Optional[d
 
     bound = h(inst, inst.start)
     while bound <= max_depth:
-        r = search(0, bound)
+        try:
+            r = search(0, bound)
+        except _Budget:
+            if stats is not None:
+                stats.update(expanded=expanded, capped=True)
+            return None, None
         if r is True:
             if stats is not None:
                 stats.update(expanded=expanded)
