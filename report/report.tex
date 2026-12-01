@@ -1,14 +1,19 @@
 \documentclass[11pt]{article}
 
-\usepackage[margin=1in]{geometry}
+\usepackage[hmargin=1in,vmargin=0.9in]{geometry}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
 \usepackage{microtype}
 \usepackage{amsmath,amssymb,amsthm}
 
 \usepackage{booktabs}
-\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{pgfplots}
+\usepgfplotslibrary{groupplots,fillbetween}
+\pgfplotsset{compat=1.18}
 \usepackage[hidelinks]{hyperref}
+\setlength{\textfloatsep}{12pt plus 2pt minus 2pt}
+\setlength{\intextsep}{12pt plus 2pt minus 2pt}
 
 \newtheorem{lemma}{Lemma}
 \newtheorem{theorem}[lemma]{Theorem}
@@ -19,33 +24,253 @@
 \newcommand{\OPT}{\mathrm{OPT}}
 \newcommand{\cells}{\mathrm{cells}}
 \newcommand{\dist}{\mathrm{dist}}
+% Coordinates in the two example boards start at the lower-left corner.
+\newcommand{\boardgrid}{%
+  {\thinlines\color[gray]{0.65}%
+  \multiput(0,0)(1,0){7}{\line(0,1){6}}%
+  \multiput(0,0)(0,1){7}{\line(1,0){6}}}%
+  \put(0,0){\framebox(6,6){}}%
+  \thicklines\put(6.1,3.5){\vector(1,0){0.8}}}
+\newcommand{\vehiclebox}[5]{%
+  \put(#1,#2){\color{white}\rule{#3\unitlength}{#4\unitlength}}%
+  \put(#1,#2){\framebox(#3,#4){\sffamily\small #5}}}
 
 \title{\textbf{Rush Hour: Exact Solving, Difficulty, and Generalization}}
 \author{Hanyue Zhang, Qinchuan Zhang, Xin Chen\\
 \normalsize CSE 202: Algorithms, UC San Diego}
 \date{}
 
+\definecolor{rushBlue}{HTML}{257DE0}
+\definecolor{rushOrange}{HTML}{F47230}
+\definecolor{rushGreen}{HTML}{00B894}
+\pgfplotsset{
+  rush axis/.style={
+    scale only axis, font=\footnotesize, tick label style={font=\scriptsize},
+    axis lines=left, axis line style={black!55}, tick align=outside,
+    grid=major, grid style={black!12}, major tick length=2pt,
+    legend cell align=left, legend style={font=\scriptsize,draw=none,fill=white},
+  },
+  rush blue/.style={rushBlue,semithick,mark=*,mark size=1.1pt},
+  rush orange/.style={rushOrange,semithick,mark=square*,mark size=1.15pt},
+  rush green/.style={rushGreen,semithick,mark=triangle*,mark size=1.4pt},
+}
+
+\newcommand{\DatabaseEffortPlot}{%
+  % One row per optimal length. BFS expands zero layouts at OPT=1.
+  % nan omits that single point on the logarithmic expansion axis.
+  \pgfplotstableread[row sep=\\]{
+    opt bfs hone htwo bfsms honems htwoms\\
+    1 nan 1 1 0.008125 0.055074 0.034229\\
+    2 3.5 2 2 0.02414 0.0511485 0.064071\\
+    3 17 4 3 0.113213 0.131405 0.136717\\
+    4 82.5 11 4 0.6926055 0.3912815 0.293518\\
+    5 126.5 27 8 1.18293 0.868948 0.4643015\\
+    6 204 49 20.5 2.070274 1.51267 0.767139\\
+    7 364.5 131 53 3.503567 2.999779 1.786805\\
+    8 287 164 91 3.2126255 3.6698055 2.676251\\
+    9 421 255 177.5 4.6352965 6.22506 5.326021\\
+    10 739 379 263.5 8.043075 8.7580945 6.4736355\\
+    11 934.5 620.5 408 11.381265 15.159397 12.5665885\\
+    12 872 465 338 11.28157 11.5627535 9.5462405\\
+    13 822 618 508.5 11.8889545 16.746971 14.9722285\\
+    14 733.5 527 457 9.956775 13.584222 12.6827005\\
+    15 942.5 689 528 11.00872 16.684732 14.0497255\\
+    16 1602 1055 909 19.7814405 27.8159045 25.8656565\\
+    17 1231 969 845 18.211721 25.914856 27.2471045\\
+    18 1855 1213.5 1014.5 22.926642 34.8401775 32.0844165\\
+    19 1401 1050.5 859 19.554862 28.3839995 24.2645475\\
+    20 1454.5 1079.5 812 15.926422 23.8498805 20.004881\\
+    21 1255 891.5 777.5 14.7370695 22.054288 21.5892075\\
+    22 813 767 723 9.4420475 17.247888 17.7556685\\
+    23 1925.5 1415 1221 23.1707515 34.0545275 32.7372165\\
+    24 1973 1616.5 1402 27.028559 41.1825395 40.0834755\\
+    25 1304 919 848 18.5314055 24.9630065 22.5654825\\
+    26 2259.5 1097.5 926.5 28.3559975 36.296993 35.215054\\
+    27 2049 1709.5 1604 35.456814 53.111845 52.467829\\
+    28 2529.5 1868 1627 27.151524 43.93857 43.7380805\\
+    29 1938.5 1717.5 1501.5 26.392941 43.134644 42.564705\\
+    30 2138 1563.5 1431 30.091713 40.416472 36.634687\\
+    31 2967.5 2473 2320 41.5564735 66.6365885 65.964502\\
+    32 1637.5 1504.5 1277.5 19.5443255 34.9154785 39.632948\\
+    33 1785.5 1700 1640.5 22.18985 41.4511415 44.9387325\\
+    34 2366 1878.5 1682.5 29.5756175 49.1352255 48.9797965\\
+    35 2495.5 1998 1922 34.9146875 58.0276285 58.943067\\
+    36 3375.5 2850 2652.5 47.267759 79.3173895 77.518944\\
+    37 2619 1852.5 1692 33.426034 51.873314 48.3438745\\
+    38 3656 2782.5 2623 48.3077695 78.2477835 73.980203\\
+    39 2110 1476.5 1391.5 28.8115965 40.093028 39.201524\\
+    40 1919 1615 1600 23.67913 37.31403 40.783232\\
+    41 2293.5 1837 1765.5 31.2727855 48.4466775 50.05776\\
+    42 3515 2640 2585 48.16869 79.144577 79.090248\\
+    43 3285.5 3104.5 3085.5 42.937522 89.827687 90.858331\\
+    44 3829 2781 2753 69.867237 101.637284 100.524344\\
+    45 4196.5 3674.5 3462.5 56.8055825 107.6452665 109.3504015\\
+    46 2907 2684 2477 35.750593 68.503203 68.580737\\
+    47 1348 1281 1211 16.132572 47.5261455 48.8885385\\
+    48 3525 2960 2931 52.781783 73.928625 82.971355\\
+    49 2135.5 1963.5 1844 31.3606805 52.656406 48.946534\\
+    50 3538 3489 3465 53.0196 96.643934 79.840128\\
+    51 2809 2495 2242 34.189249 57.33882 55.521929\\
+  }\RushEffortData
+  \begin{tikzpicture}
+  \begin{groupplot}[
+    group style={group size=2 by 1,horizontal sep=0.14\linewidth},
+    rush axis,width=0.365\linewidth,height=1.48in,
+    xlabel={Optimal moves},xmin=0,xmax=52,xtick={0,10,20,30,40,50},
+    ymode=log,log basis y=10,unbounded coords=jump,
+  ]
+  \nextgroupplot[ylabel={Median expansions},ymin=0.8,ymax=6500,
+    ytick={1,10,100,1000},legend pos=south east]
+    \addplot[rush blue]   table[x=opt,y=bfs]  {\RushEffortData};
+    \addlegendentry{BFS}
+    \addplot[rush orange] table[x=opt,y=hone] {\RushEffortData};
+    \addlegendentry{A$^*$+$h_1$}
+    \addplot[rush green]  table[x=opt,y=htwo] {\RushEffortData};
+    \addlegendentry{A$^*$+$h_2$}
+  \nextgroupplot[ylabel={Median time (ms)},ymin=0.005,ymax=170,
+    ytick={0.01,0.1,1,10,100}]
+    \addplot[rush blue]   table[x=opt,y=bfsms]  {\RushEffortData};
+    \addplot[rush orange] table[x=opt,y=honems] {\RushEffortData};
+    \addplot[rush green]  table[x=opt,y=htwoms] {\RushEffortData};
+  \end{groupplot}
+  \end{tikzpicture}%
+}
+
+% Draw the two quartiles as a band behind the median of a feature group.
+\newcommand{\RushFeatureSeries}[1]{%
+  \addplot[draw=none,name path=rushlo,forget plot] table[x=x,y=lo] {#1};
+  \addplot[draw=none,name path=rushhi,forget plot] table[x=x,y=hi] {#1};
+  \addplot[draw=none,fill=rushBlue!15,forget plot]
+    fill between[of=rushlo and rushhi];
+  \addplot[rush blue] table[x=x,y=med] {#1};
+}
+\newcommand{\DatabaseFeaturesPlot}{%
+  % Lower and upper endpoints use sorted observations at zero-based
+  % indices floor(n/4) and floor(3n/4). Each group has at least five boards.
+  \pgfplotstableread[row sep=\\]{
+    x lo med hi\\
+    1 8 17 28\\
+    2 13 23 32\\
+    3 17 27 37\\
+    4 23 34 38\\
+  }\RushBlockerData
+  \pgfplotstableread[row sep=\\]{
+    x lo med hi\\
+    2 2 2 2\\
+    3 3 3 3\\
+    4 3 3 4\\
+    5 4 4 5\\
+    6 4 5 5\\
+    7 5 6 6\\
+    8 6 8 9\\
+    9 8 10 13\\
+    10 11 16 25\\
+    11 16 23 33\\
+    12 20 28 35\\
+    13 23 32 37\\
+    14 25 34 39\\
+  }\RushVehicleData
+  \pgfplotstableread[row sep=\\]{
+    x lo med hi\\
+    0.19 3 3 3\\
+    0.22 3 3 3\\
+    0.25 3 3 4\\
+    0.28 3 3 4\\
+    0.31 4 4 4\\
+    0.33 4 4 5\\
+    0.36 4 5.5 6\\
+    0.39 4 5 5\\
+    0.42 5 5 6\\
+    0.44 6 6 7\\
+    0.47 6 7.5 8\\
+    0.5 6 7 8\\
+    0.53 7 7 9\\
+    0.56 9 10 13\\
+    0.58 9 11 18\\
+    0.61 9 13 21\\
+    0.64 14 19 30\\
+    0.67 14 20 30\\
+    0.69 17 26 36\\
+    0.72 18 25 34\\
+    0.75 21 30 37\\
+    0.78 24 31 37\\
+    0.81 22 32 38\\
+    0.83 25 30 36\\
+    0.86 22 35 39\\
+  }\RushDensityData
+  \begin{tikzpicture}
+  \begin{groupplot}[
+    group style={group size=3 by 1,horizontal sep=0.045\linewidth},
+    rush axis,width=0.263\linewidth,height=1.43in,
+    ymin=0,ymax=42,ytick={0,10,20,30,40},
+  ]
+  \nextgroupplot[xlabel={Initial blockers},ylabel={Optimal moves},
+    xmin=0.8,xmax=4.2,xtick={1,2,3,4}]
+    \RushFeatureSeries{\RushBlockerData}
+  \nextgroupplot[xlabel={Vehicles $k$},xmin=1.5,xmax=14.5,
+    xtick={2,5,8,11,14},yticklabels=\empty]
+    \RushFeatureSeries{\RushVehicleData}
+  \nextgroupplot[xlabel={Density},xmin=0.16,xmax=0.89,
+    xtick={0.2,0.4,0.6,0.8},yticklabels=\empty]
+    \RushFeatureSeries{\RushDensityData}
+  \end{groupplot}
+  \end{tikzpicture}%
+}
+
+\newcommand{\ScalingPlot}{%
+  % For each displayed size, at least three boards were solved by both methods.
+  % Columns are medians of expansions + 1, including the offset before plotting.
+  \pgfplotstableread[row sep=\\]{
+    n bfs htwo\\
+    6 122 5\\
+    7 17 3\\
+    8 42 3.5\\
+    9 440 4\\
+    10 325 4\\
+  }\RushRandomScale
+  \pgfplotstableread[row sep=\\]{
+    n bfs htwo\\
+    6 731 68\\
+    7 5577 452\\
+  }\RushHardScale
+  \begin{tikzpicture}
+  \begin{groupplot}[
+    group style={group size=2 by 1,horizontal sep=0.14\linewidth},
+    rush axis,width=0.365\linewidth,height=1.42in,
+    xlabel={Board size $n$},ymode=log,log basis y=10,
+    title style={font=\footnotesize},legend pos=north west,
+  ]
+  \nextgroupplot[title={Random, target density 0.6},
+    ylabel={Median expansions $+1$},xmin=5.8,xmax=10.2,xtick={6,7,8,9,10},
+    ymin=2,ymax=1000,ytick={10,100,1000}]
+    \addplot[rush blue]  table[x=n,y=bfs]  {\RushRandomScale};
+    \addlegendentry{BFS}
+    \addplot[rush green] table[x=n,y=htwo] {\RushRandomScale};
+    \addlegendentry{A$^*$+$h_2$}
+  \nextgroupplot[title={Hardest in each component},
+    xmin=5.9,xmax=7.1,xtick={6,7},ymin=40,ymax=8000,ytick={100,1000}]
+    \addplot[rush blue]  table[x=n,y=bfs]  {\RushHardScale};
+    \addplot[rush green] table[x=n,y=htwo] {\RushHardScale};
+  \end{groupplot}
+  \end{tikzpicture}%
+}
+
 \begin{document}
 \maketitle
 
 \begin{abstract}
-We study generalized Rush Hour on an $n\times m$ board with any number of
-vehicles, and answer three questions about a layout: is it solvable, what is the
-minimum number of moves $\OPT$, and is the optimal move sequence unique. We
-solve all three with one breadth-first search over layouts, prove it correct,
-and show that counting shortest paths in the BFS layers counts optimal
-solutions exactly. We then design two admissible and consistent lower bounds,
-$h_1$ (blocking vehicles) and $h_2$ (blocking vehicles that are themselves
-stuck), and use them in A$^*$ and IDA$^*$. On 1{,}260 puzzles from a public
-database of all hard $6\times 6$ configurations, our $\OPT$ matches the
-database on every puzzle. A$^*$ expands 87\% fewer layouts than BFS on easy
-puzzles but only 19\% fewer on the hardest ones, and is slower in wall-clock
-time overall, because our lower bounds stay far below $\OPT$ on hard puzzles.
-At-a-glance features predict difficulty only moderately: the number of vehicles
-($\rho=0.62$) and density ($\rho=0.59$) beat the number of blocking vehicles
-($\rho=0.27$). On larger boards the state space grows explosively, but random
-layouts stay shallow and A$^*$ solves them with a handful of expansions; hard
-layouts are rare and must be searched for.
+For a Rush Hour layout on an $n\times m$ board, we determine solvability, the
+minimum number of moves $\OPT$, and whether the optimal move sequence is unique.
+Breadth-first search (BFS) gives an optimal solution and counts shortest paths
+in its layers. We prove correctness and analyze the time and space required.
+For A$^*$ and IDA$^*$ we derive two consistent lower bounds from the vehicles
+blocking the exit and the moves needed to clear them. On a stratified sample
+of 1{,}260 wall-free $6\times6$ database puzzles, our optimal lengths match
+every published answer. Nine sampled puzzles have a unique optimal sequence.
+For puzzles requiring 41--51 moves, A$^*$ with the stronger bound expands
+fewer layouts than BFS but takes longer (median 72.8 versus 40.2\,ms).
+Across 300 generated layouts of sizes $6\times6$ to $10\times10$, search
+solved 253, proved 28 unsolvable and reached its resource limits on 19.
 \end{abstract}
 
 \section{Introduction}
@@ -55,8 +280,8 @@ two or three cells long sit on a grid, each slides only along its own
 orientation, and the goal is to drive a target car out through an exit. On an
 arbitrary board, deciding solvability is PSPACE-complete~\cite{flake,hearn},
 even when all vehicles have length two~\cite{tromp}. The standard $6\times 6$
-game is finite, so, following the feedback on our proposal, we work with the
-$n\times m$ generalization from our formulation.
+game has fixed dimensions. We use the $n\times m$ formulation to study how
+the algorithms scale with the board and the number of vehicles.
 
 Our contributions are:
 \begin{enumerate}
@@ -67,7 +292,7 @@ Our contributions are:
 \item experiments on a public database of hard $6\times 6$ puzzles and on
   generated $n\times n$ boards up to $10\times 10$ (Section~\ref{sec:exp}).
 \end{enumerate}
-All code, data and scripts are in our repository.\footnote{\url{https://github.com/hanyueJzhang/Rush_Hour_Algorithm_Solve}}
+The repository contains the solvers, experiment scripts and result tables.\footnote{\url{https://github.com/hanyueJzhang/Rush_Hour_Algorithm_Solve}}
 
 \section{Problem Formulation (summary)}\label{sec:form}
 
@@ -86,7 +311,47 @@ of the target is empty. A \emph{solution} is a sequence of legal sliding moves
 followed by $\OUT$; every move, including $\OUT$, counts as one. The three
 problems are: \textbf{(P1)} output a solution or $\bot$; \textbf{(P2)} output
 $\OPT(I)$ and an optimal solution; \textbf{(P3)} decide whether the number
-$N(I)$ of optimal solutions is $1$ (UNIQUE) or larger (MULTIPLE).
+$N(I)$ of optimal solutions is $1$ (UNIQUE) or larger (MULTIPLE) for a solvable
+layout. Two sequences differ if they move different vehicles, use different
+directions or distances, or perform moves in a different order.
+
+\begin{figure}[htbp]
+\centering
+\setlength{\unitlength}{0.36cm}
+\begin{tabular}{@{}c@{\hspace{2cm}}c@{}}
+\begin{picture}(7,6.1)
+  \boardgrid
+  \vehiclebox{0}{3}{2}{1}{X}\vehiclebox{3}{3}{1}{2}{A}
+  \vehiclebox{2}{2}{3}{1}{B}\vehiclebox{3}{5}{2}{1}{C}
+\end{picture}
+&
+\begin{picture}(7,6.1)
+  \boardgrid
+  \vehiclebox{0}{3}{2}{1}{X}\vehiclebox{3}{3}{1}{3}{A}
+  \vehiclebox{3}{0}{1}{2}{B}
+\end{picture}\\
+(a) Five optimal sequences & (b) No solution
+\end{tabular}
+\caption{Two $6\times6$ layouts. X is the target and the arrow marks the exit.}
+\label{fig:examples}
+\end{figure}
+
+\paragraph{A shortest solution and its alternatives.}
+In Figure~\ref{fig:examples}(a), A blocks X. Before A can clear the exit row,
+either C must free the cell above A or B must free the cell below it.
+Moving one of these cars, moving A and taking $\OUT$ therefore costs at least
+three moves. There are exactly five ways to attain this bound. C can move
+left two, left three or right one, followed by A up one and $\OUT$.
+Alternatively, B can move left two, followed by A down two or three and
+$\OUT$. These exhaust the legal ways to free A and clear the row in two slides.
+
+\paragraph{An unsolvable layout with legal moves.}
+In Figure~\ref{fig:examples}(b), all three vehicles can move initially.
+A has length three, and only two rows lie above the exit row. To clear X's
+path, A would have to fit entirely below that row. B stays below A in the same
+column because the vehicles cannot pass each other. They would need five
+cells below the exit row, where only three are available. Thus the layout is
+unsolvable. Exhaustive BFS visits six distinct layouts, none permitting $\OUT$.
 
 \section{Exact Search with BFS}\label{sec:bfs}
 
@@ -146,12 +411,16 @@ reachable layout is a goal, $S(I)=\emptyset$ and it returns $\bot$.
 \end{proof}
 
 \paragraph{Running time.}
-Each processed layout costs $O(nm)$ to build an occupancy grid, $O(k\max(n,m))$
-to enumerate moves, and $O(k)$ per successor to build and hash the new tuple.
-The total is $O\!\left(|R|\,(nm + k^2\max(n,m))\right)$ time and $O(|R|\,k)$
-space, with $|R|\le \max(n,m)^k$. Since the problem is
-PSPACE-complete~\cite{flake}, we do not expect a polynomial bound in general;
-Section~\ref{sec:exp} measures $|R|$ in practice.
+Let $R$ be the reachable layouts, $r=|R|$, and $e$ the number of directed
+sliding edges among them. Vehicle $i$ has $a_i=m-\ell_i+1$ positions if
+horizontal and $a_i=n-\ell_i+1$ if vertical. Thus $r\le\prod_i a_i$ and each
+layout has at most $b=\sum_i(a_i-1)$ sliding successors. At a layout of
+out-degree $d$, building the grid costs $O(nm)$, enumerating moves costs
+$O(k+d)$, and copying and hashing a successor tuple costs $O(k)$.
+With expected constant-time hash-table probes and word-sized indices,
+\texttt{bfs\_solve} therefore takes $O(rnm+ek)$ time and $O(rk+nm)$ words
+of space for the state records and one working grid. These are worst-case
+bounds over the component. A successful run can stop in an earlier layer.
 
 \subsection{Counting optimal solutions (P3)}
 
@@ -175,16 +444,24 @@ shortest paths in the BFS layer DAG, because every shortest path to $P'$ ends
 with an edge from a vertex one layer earlier.
 \end{proof}
 
-Counting adds $O(1)$ work per edge. Counts can be exponentially large; to only
-decide P3 we saturate them at 2.
+The implementation \texttt{bfs\_count} checks the entire layer for goals before
+expanding it and reuses the grids it built for that check. If $F$ is the
+largest processed layer, its state records and grids occupy $O(rk+Fnm)$
+words. This is in addition to the integer counts. If $w$ bounds the bit
+length of any count or goal subtotal, exact counting adds $O((r+e)w)$ bit
+operations and $O(rw)$ bits of storage. For P3 alone, storing
+$\min(2,c(P))$ suffices because all contributions are nonnegative. This gives
+constant-time additions on edges. After summing the goal layer, the capped
+result 1 means UNIQUE and 2 means MULTIPLE. An unsolvable instance has
+$N=0$ and no uniqueness classification.
 
 \paragraph{Hardest layout of a component.}
-By Lemma~\ref{lem:rev}, distances are symmetric, so a multi-source BFS from all
-goal layouts in the connected component of $P^0$ gives $\OPT$ for every layout
-in it at once. We use this to generate hard instances: the layout farthest from
-every goal.
+By Lemma~\ref{lem:rev}, distances are symmetric. In a solvable component,
+multi-source BFS seeded with value 1 at every goal layout assigns each layout
+its distance to the nearest goal plus the final $\OUT$. Maximizing this
+quantity yields a hardest layout of the component.
 
-\section{Heuristic Search: A$^*$ and IDA$^*$}\label{sec:astar}
+\section{\texorpdfstring{Heuristic Search with A$^*$ and IDA$^*$}{Heuristic Search with A* and IDA*}}\label{sec:astar}
 
 A$^*$ expands layouts in order of $f=g+h$, where $g$ is the number of moves made
 and $h(P)$ estimates the moves remaining, including $\OUT$. We model the end of
@@ -206,17 +483,18 @@ it, so it always lies between the target and the exit.
 \end{proof}
 
 \paragraph{$h_1$: blocking vehicles.}
-$h_1(P)=1+|B(P)|$ (and $\infty$ in the case of Lemma~\ref{lem:horiz} when used
-in $h_2$ below).
+$h_1(P)=1+|B(P)|$ for every layout. The stronger $h_2$ below also recognizes
+the obstruction in Lemma~\ref{lem:horiz}.
 
 \begin{theorem}\label{thm:h1}
 $h_1$ is admissible and consistent.
 \end{theorem}
 \begin{proof}
-\emph{Admissible.} Each blocker covers a cell that must be empty when $\OUT$ is
-played. The target cannot pass it, so only a move of the blocker itself can
-free that cell. Blockers are distinct vehicles, so any solution contains at
-least $|B(P)|$ sliding moves, plus $\OUT$.
+\emph{Admissible.} If a vehicle in $B(P)$ never moves, it remains between
+the target and the exit because the target cannot pass it. Thus every solution
+must move each of the $|B(P)|$ blockers at least once. Each slide moves
+one vehicle, and $\OUT$ costs one more move. Hence every solution has
+length at least $1+|B(P)|=h_1(P)$.
 
 \emph{Consistent.} Consider a move to $P'$. If a non-target vehicle $j$ moves,
 the target and every other vehicle stay, so $B(P')\supseteq B(P)\setminus\{j\}$
@@ -236,118 +514,148 @@ $h_2(P)=1+|B(P)|+[\text{some blocker is stuck}]$.
 $h_2$ is admissible and consistent.
 \end{theorem}
 \begin{proof}
-\emph{Admissible.} The case $\infty$ is Lemma~\ref{lem:horiz}. Let $b$ be stuck.
-In any solution, $b$ must at some point make a move that takes it out of row
-$r^*$. In that direction, some cell of $b$'s column outside row $r^*$ was
-occupied in $P$ by a vehicle $o\neq b$, and only a move of $o$ can free it, so
-$o$ moves earlier. Now $o$ is not the target (the target lies in row $r^*$ and
-$b$ only crosses other rows) and $o$ is not a blocker. A vertical $o$ in $b$'s
-column cannot reach row $r^*$ without overlapping $b$, and a horizontal $o$ lies
-in a row other than $r^*$. So the solution has at least $|B(P)|$ blocker moves,
-one move of $o$, and $\OUT$.
+\emph{Admissible.} Lemma~\ref{lem:horiz} handles a horizontal blocker.
+Suppose a solution exists and $b$ is stuck. Consider the side, above or below
+$r^*$, on which $b$ first clears the exit row. The board has enough room on
+that side, so the initial obstruction in that direction must include another
+vehicle $o$. Before $b$ can clear the row, $o$ must vacate a cell of $b$'s
+column outside $r^*$. A horizontal $o$ occupies a different row, and a
+vertical $o$ in this column cannot initially cover $r^*$ because $b$ already
+occupies that cell. Thus $o$ is distinct from the target and from every
+initial blocker. Its move is additional to the $|B(P)|$ blocker moves and
+$\OUT$. If neither side has room, no solution exists and the bound still holds.
 
 \emph{Consistent.} Write $s(P)\in\{0,1\}$ for the indicator. We show that each
 move lowers $|B|+s$ by at most one.
-(i) A blocker $j$ moves. If $j$ was the only stuck blocker, it cannot leave
-row $r^*$ in one move, so $B$ is unchanged and only $s$ may drop. Otherwise a
-stuck blocker $b\neq j$ stays stuck, because $j$ moves inside its own column and
-does not change $b$'s column, so only $|B|$ may drop by 1.
+(i) A vertical blocker $j$ moves. If $s(P)=0$, only $|B|$ can drop and it
+drops by at most one. If $j$ itself was stuck, it cannot clear the row on this
+move, so $|B|$ stays fixed. In the remaining case some other blocker is stuck
+and its column is unchanged, so $s$ stays one.
 (ii) Another non-target vehicle moves. It cannot leave $B$ since it is not in
 $B$, and $B$ cannot lose members; only $s$ may drop.
 (iii) The target moves. Right: $B$ is unchanged and no column outside row
 $r^*$ changes, so $s$ is unchanged. Left: $B$ grows, the old blockers keep their
 status, so neither term drops.
-At a goal layout $h_2=1$. If $h_2(P')=\infty$, the inequality holds trivially.
+At a goal layout $h_2=1$. The left-to-right order of horizontal vehicles
+in the exit row is invariant, so if $h_2(P)=\infty$ then
+$h_2(P')=\infty$ for every sliding successor.
 \end{proof}
 
-Both heuristics take $O(m+n)$ time given the occupancy grid. With $h\equiv 0$,
-A$^*$ is uniform-cost search and expands the same layouts as BFS.
+\paragraph{Heuristic evaluation and A$^*$ cost.}
+Let $q=|B(P)|$. Given a grid, the Python implementation scans at most $m$
+cells and checks for duplicate vehicle IDs in a list of length at most $q$.
+Thus $h_1$ takes $O(m(1+q))$ time. For vertical blockers, $h_2$ may also scan
+up to $O(\ell_i)$ cells above and below each blocker $i$, adding
+$O(\sum_{i\in B(P)}\ell_i)$ time. A fresh grid costs $O(nm)$ when the caller
+does not supply one. Let $H$ bound one evaluation including that grid cost.
+With $M=1+r+e$, consistent A$^*$ expands each ordinary layout at most once
+and performs $O(M)$ heap insertions and removals, including improvements
+that leave older entries in the heap. A worst-case time bound is
+$O(rnm+ek+M(H+\log M))$, with $O(kM+nm)$ words of space including the heap.
+With $h\equiv0$, uniform-cost A$^*$ gives the same optimal distance as BFS.
+Their stopping rules differ. BFS can return as soon as it sees a clear row,
+whereas A$^*$ waits to pop the virtual goal after charging $\OUT$. On the
+proposal example they report 21 and 59 expansions, respectively.
 
 \paragraph{IDA$^*$.}
-IDA$^*$~\cite{korf} runs depth-first searches bounded by $f\le\theta$, raising
-$\theta$ to the smallest pruned $f$ after each failed round. With an admissible
-heuristic it returns an optimal solution. It needs only $O(\OPT\cdot k)$
-memory, but it re-expands layouts reached by different paths. Rush Hour has many
-such transpositions, since independent moves commute.
+IDA$^*$~\cite{korf} runs a depth-first search at each threshold $\theta$
+and raises it to the smallest cost that exceeded $\theta$. An ordinary layout
+at sliding depth $g$ costs at least $g+1$ to solve because $\OUT$ is still
+required. In particular a clear row can finish a contour only when
+$g+1\le\theta$, including when $h=0$. An optimal path has no repeated layout
+and each of its prefixes has $g+h\le\OPT$. Hence path-cycle pruning preserves
+an optimum, thresholds cannot skip past $\OPT$ before finding it, and a
+completed successful search returns an optimal solution.
+
+For $J$ contours up to threshold $D$, a conservative bound on path nodes
+examined, including children rejected at the boundary, is
+$O(J\sum_{j=0}^{D+1}b^j)$. Multiplying by $O(H+nm+k)$ bounds the running
+time, allowing grid construction, heuristic checks, and tuple operations.
+Different paths can reach the same layout within a contour, and later
+contours revisit earlier prefixes. Each active Python frame retains its grid
+and current state, so the space bound is $O((D+2)(nm+k))$ words. If a depth
+or expansion limit cuts off unexplored possibilities, the outcome is
+inconclusive. Exhausting the search space or proving a permanent obstruction
+certifies unsolvability.
 
 \section{Experiments}\label{sec:exp}
 
 \paragraph{Setup.}
-All solvers are in Python 3 and ran single-threaded on one machine. We report
-\emph{layouts expanded}, a machine-independent measure of work, and wall-clock
-time.
+We measured Python 3 wall-clock time once per solver and board on one machine.
+The counters record different stopping rules. BFS and IDA$^*$ test for a clear
+exit before expanding a layout. A$^*$ expands an exit-ready layout to generate
+the terminal node. An IDA$^*$ expansion can revisit a layout on another path or
+in another round.
 \begin{itemize}
-\item \textbf{Database.} Fogleman's database~\cite{fogleman} lists the hardest
-  layout of every connected component of $6\times6$ Rush Hour with its optimal
-  move count, 2{,}577{,}412 puzzles in all. 476{,}118 of them have no fixed
-  walls and fit our formulation exactly. We sampled up to 30 puzzles per
-  optimal length $1,\dots,51$, giving 1{,}260 puzzles.
-\item \textbf{Generated.} We placed vehicles uniformly at random on an
-  $n\times n$ board ($n=6..10$) up to a target density (fraction of occupied
-  cells), with lengths drawn from $\{2,2,3\}$ or $\{2,2,3,4\}$. For the
-  ``hard'' variant we replace a random layout by the hardest layout in its
-  component, which is feasible only when the component has at most
-  $2\cdot10^5$ layouts. Searches are capped at $2\cdot10^5$ generated layouts.
+\item \textbf{Database.} Fogleman~\cite{fogleman} selects one hardest
+  representative from each qualifying solvable component, subject to filters
+  including minimality (removing any piece changes the solution). Of
+  2{,}577{,}412 entries, 476{,}118 have no walls. From these we sampled up to
+  30 boards per optimal length from 1 to 51, for a total of 1{,}260.
+  This gives rare move counts more weight than their database frequency.
+\item \textbf{Generated.} The generator places vehicles sequentially, rejecting
+  overlaps and horizontal non-target cars in the exit row. For the random
+  scaling study we used 10 trials per size ($n=6,\ldots,10$), target density
+  (0.4, 0.5, 0.6), and length choice (draws from $(2,2,3)$ or $(2,2,3,4)$).
+  These are 300 draws from this generator. Scaling searches used a budget of
+  200{,}000 generated layouts. Hard-layout runs kept solvable components whose
+  enumeration finished within budget and selected a layout of maximum $\OPT$.
 \end{itemize}
 
 \subsection{Exp.~A: correctness}
-On a sample of 320 database puzzles (including the 20 hardest), our BFS $\OPT$
-equals the database's count on every one. The database counts a move the same
-way we do, so it serves as ground truth. Across all experiments, BFS, A$^*$+$h_1$
-and A$^*$+$h_2$ return the same $\OPT$ on every instance where all of them
-finished: 1{,}260 database puzzles, 75 generated hard $6\times6$ puzzles, and
-309 generated $n\times n$ instances, 1{,}644 instances in all. Unit tests replay returned solutions to check that
-they are legal, and confirm our formulation's example: $\OPT=3$ and $N=5$.
+BFS, A$^*$+$h_1$, and A$^*$+$h_2$ matched the published move count on
+all 1{,}260 database entries sampled. They also agreed on all 75 generated
+hard $6\times6$ boards, giving 1{,}335 three-solver checks. The scaling runs
+compared BFS and A$^*$+$h_2$ only. They agreed on 309 completed pairs
+(236 random boards solved, 28 random boards proved unsolvable, and 45
+hard boards solved). The test suite also replays returned moves for legality
+and checks the proposal example's $\OPT=3$ and $N=5$.
 
 \subsection{Exp.~B: what makes a puzzle hard}
 
-\begin{figure}[t]
+\begin{figure}[htbp]
 \centering
-\includegraphics[width=\linewidth]{figures/db_effort.pdf}
-\caption{Database puzzles: median layouts expanded (left) and wall-clock time
-(right) versus $\OPT$.}
+\DatabaseEffortPlot
+\caption{Median expansions (left) and time (right) at each optimal move
+count in the database sample. The zero BFS median at $\OPT=1$ is omitted from the log axis.}
 \label{fig:db}
 \end{figure}
 
-\begin{table}[t]
+\begin{table}[htbp]
 \centering\small
 \begin{tabular}{lrrrrrr}
 \toprule
-$\OPT$ range & puzzles & BFS exp. & A$^*$+$h_1$ & A$^*$+$h_2$ & $h_2$/BFS & BFS / A$^*$+$h_2$ time (ms)\\
+$\OPT$ & Puzzles & BFS exp. & A$^*$+$h_1$ exp. & A$^*$+$h_2$ exp. & Ratio & Time (ms)\\
 \midrule
-1--10  & 249 & 176  & 56   & 23   & 0.13 & 1.9 / 0.8 \\
-11--20 & 300 & 1130 & 778  & 606  & 0.54 & 14.0 / 17.4 \\
-21--30 & 300 & 1832 & 1417 & 1258 & 0.69 & 24.0 / 35.7 \\
-31--40 & 295 & 2423 & 1938 & 1761 & 0.73 & 32.6 / 52.7 \\
-41--51 & 116 & 2882 & 2580 & 2347 & 0.81 & 40.2 / 72.8 \\
+1--10  & 249 & 176    & 56   & 23     & 0.13 & 1.9 / 0.8 \\
+11--20 & 300 & 1130.5 & 778  & 605.5  & 0.54 & 14.0 / 17.4 \\
+21--30 & 300 & 1832   & 1417 & 1257.5 & 0.69 & 24.0 / 35.7 \\
+31--40 & 295 & 2423   & 1938 & 1761   & 0.73 & 32.6 / 52.7 \\
+41--51 & 116 & 2882.5 & 2580 & 2347   & 0.81 & 40.2 / 72.8 \\
 \bottomrule
 \end{tabular}
-\caption{Database puzzles grouped by $\OPT$ (medians).}
+\caption{Database medians by $\OPT$. The ratio divides median A$^*$+$h_2$
+expansions by median BFS expansions. Times are BFS / A$^*$+$h_2$.}
 \label{tab:bands}
 \end{table}
 
 \paragraph{Heuristics help less as puzzles get harder.}
-Table~\ref{tab:bands} and Figure~\ref{fig:db} show that A$^*$+$h_2$ expands only
-13\% of BFS's layouts on easy puzzles but 81\% on the hardest. Because each
-A$^*$ expansion is more expensive (heap operations and evaluating $h$), A$^*$
-is \emph{slower} than BFS in wall-clock time for every group with $\OPT>10$.
-The reason is the size of the gap: averaged over the sample, $h_2(P^0)=4.1$
-while $\OPT=23.3$. Our reading is that in hard puzzles many moves rearrange vehicles
-far from the target's row, which a ``count what is in the way'' bound cannot see. $h_2$
-improves on $h_1$ consistently (it is strictly larger at the start in 99\% of
-puzzles), but the improvement is small compared with the gap.
+The ratio of median A$^*$+$h_2$ expansions to median BFS expansions rises
+from 0.13 for $\OPT=1$--10 to 0.81 for $\OPT=41$--51
+(Table~\ref{tab:bands}, Figure~\ref{fig:db}). Each expansion in A$^*$ also
+requires priority-queue operations and heuristic evaluations. Its median time
+exceeds BFS's in all four bands above 10 moves. The mean initial lower bound
+is 4.13 moves and the mean optimum is 23.30. The extra term in $h_2$ raises
+the initial bound by one on 1{,}242 of the 1{,}260 puzzles.
 
 \paragraph{Which visible features predict difficulty?}
-Table~\ref{tab:corr} gives Spearman rank correlations, and
-Figure~\ref{fig:feat} shows the trends. The number of blocking vehicles, the
-most obvious feature, is the weakest predictor ($\rho=0.27$ with $\OPT$).
-Overall crowding, measured by $k$ ($0.62$) and density ($0.59$), predicts
-better, and $\OPT$ rises sharply once density passes about 0.6. Search effort
-correlates only moderately with $\OPT$ ($\rho=0.56$ for BFS): it depends mostly
-on how many layouts lie closer to the start than the nearest goal, not on the
-solution length itself.
+In the stratified database sample, vehicle count ($\rho=0.62$) and density
+($\rho=0.59$) have stronger rank associations with $\OPT$ than initial
+blockers ($\rho=0.27$). The association between $\OPT$ and BFS expansions
+is moderate ($\rho=0.56$). A wide search layer can require many expansions
+even at small depth (Table~\ref{tab:corr}, Figure~\ref{fig:feat}).
 
-\begin{table}[t]
+\begin{table}[htbp]
 \centering\small
 \begin{tabular}{lrrr}
 \toprule
@@ -357,130 +665,125 @@ blockers $|B(P^0)|$ & 0.27 & 0.31 & 0.29\\
 vehicles $k$        & 0.62 & 0.44 & 0.53\\
 density             & 0.59 & 0.38 & 0.47\\
 $\OPT$              & 1.00 & 0.56 & 0.69\\
-\# optimal solutions $N$ & 0.75 & 0.75 & 0.80\\
+$\min(N,10^6)$ & 0.75 & 0.75 & 0.80\\
 \bottomrule
 \end{tabular}
 \caption{Spearman correlations on 1{,}260 database puzzles.}
 \label{tab:corr}
 \end{table}
 
-\begin{figure}[t]
+\begin{figure}[htbp]
 \centering
-\includegraphics[width=\linewidth]{figures/db_features.pdf}
-\caption{Median $\OPT$ (band: interquartile range) versus three at-a-glance
-features, database puzzles.}
+\DatabaseFeaturesPlot
+\caption{Median $\OPT$ and interquartile band for feature groups with at
+least five sampled database entries. Density is rounded to two decimals.}
 \label{fig:feat}
 \end{figure}
 
 \paragraph{A$^*$ versus IDA$^*$.}
-We ran both with $h_2$ on 5 database puzzles per $\OPT=1..14$ (IDA$^*$ capped
-at $2\cdot10^5$ expansions). Table~\ref{tab:ida} shows that IDA$^*$ trades memory
-for time very badly here. Its expansions grow by a factor of about 3--15 per
-extra move, and from $\OPT=10$ on it hits the cap on 20 of 25 puzzles, which A$^*$
-solves in about 30\,ms while storing about $10^3$ layouts. The cause is
-transpositions: independent moves commute, so many paths reach the same layout,
-and IDA$^*$ only detects repeats on the current path. For Rush Hour the stored
-state space is small enough that A$^*$ (or BFS) is the better choice.
+We sampled up to five database puzzles at each $\OPT=1,\ldots,14$
+(66 total) and ran both algorithms with $h_2$. IDA$^*$ used the known optimum
+as a depth limit and an expansion budget of 200{,}000. At $\OPT=10$--14,
+it reached the budget on 20 of 25 puzzles. A$^*$ solved all 25 in a median
+21.5\,ms and stored a median 1{,}103 distinct states. IDA$^*$ stores its
+current path and can expand the same layout many times when moves commute.
 
-\begin{table}[t]
-\centering\small
-\begin{tabular}{rrrrrr}
-\toprule
-$\OPT$ & A$^*$ expanded & A$^*$ stored & A$^*$ time (ms) & IDA$^*$ expanded & IDA$^*$ time (ms)\\
-\midrule
-6  & 17  & 80   & 0.8  & 32 & 1.7\\
-8  & 59  & 94   & 3.1  & 1{,}266 & 95\\
-9  & 143 & 518  & 7.2  & 8{,}955 & 732\\
-10 & 539 & 752  & 19.2 & $>2\cdot10^5$ (3/5 capped) & $>1.2\cdot10^4$\\
-14 & 1{,}232 & 1{,}342 & 31.4 & $>2\cdot10^5$ (5/5 capped) & $>1.4\cdot10^4$\\
-\bottomrule
-\end{tabular}
-\caption{A$^*$ versus IDA$^*$ with $h_2$ on database puzzles (medians of 5).}
-\label{tab:ida}
-\end{table}
-
-\paragraph{Uniqueness is rare.}
-Only 9 of the 1{,}260 puzzles have a unique optimal solution, all with
-$\OPT\le10$. The median $N$ is 32 for $\OPT\le 10$ and grows to over $5\cdot10^5$
-for $\OPT$ in 31--40 (we cap counts at $10^6$). Two effects drive this:
-independent moves can be done in either order, and our formulation treats
-sliding the same vehicle by different distances as different moves. A natural
-refinement is to count solutions up to these equivalences.
-
-\subsection{Exp.~C: larger boards and longer vehicles}
-
-\begin{table}[t]
+\begin{table}[htbp]
 \centering\small
 \begin{tabular}{rrrrrrr}
 \toprule
-$n$ & median $k$ & median $|R|$ & $|R|>2{\cdot}10^5$ & median $\OPT$ & BFS exp. & A$^*$+$h_2$ exp.\\
+$\OPT$ & A$^*$ exp. & A$^*$ stored & A$^*$ ms & IDA$^*$ exp. & IDA$^*$ ms & Capped\\
 \midrule
-6  & 10 & 3{,}371 & 0/10 & 4.5 & 384 & 64\\
-7  & 13 & $>2{\cdot}10^5$ & 7/10 & 2 & 102 & 3\\
-8  & 17 & $>2{\cdot}10^5$ & 10/10 & 3 & 10{,}787 & 4\\
-9  & 21 & $>2{\cdot}10^5$ & 10/10 & 3.5 & 1{,}864 & 4\\
-10 & 27 & $>2{\cdot}10^5$ & 10/10 & 3 & 17{,}905 & 5\\
+6  & 17    & 80    & 0.8  & 32            & 1.7      & 0/5\\
+8  & 59    & 94    & 3.1  & 1{,}266       & 95       & 0/5\\
+9  & 143   & 518   & 7.2  & 8{,}955       & 732      & 0/5\\
+10 & 539   & 752   & 19.2 & cap reached & 19{,}141 & 3/5\\
+14 & 1{,}232 & 1{,}342 & 31.4 & cap reached & 14{,}277 & 5/5\\
 \bottomrule
 \end{tabular}
-\caption{Random $n\times n$ layouts at density 0.6, lengths $\{2,3\}$ (10 per
-row). $|R|$ is the size of the reachable component.}
+\caption{Medians over five runs at each shown depth. IDA$^*$ time measures
+elapsed time until solution or cutoff. The last column counts cutoffs.}
+\label{tab:ida}
+\end{table}
+
+\paragraph{Optimal-sequence uniqueness.}
+Nine of these 1{,}260 stratified database puzzles have a unique optimum,
+all at $\OPT\le4$. We recorded $\min(N,10^6)$, which preserves the uniqueness
+decision. The median recorded count rises from 32 at $\OPT=1$--10 to
+595{,}296 at $\OPT=31$--40. In total 275 entries reached the count cap, so
+their exact multiplicities are unknown. Independent moves performed in a
+different order and slides of different distances count as distinct sequences.
+
+\subsection{Exp.~C: larger boards and longer vehicles}
+
+\begin{table}[htbp]
+\centering\small
+\begin{tabular}{rrrrrrr}
+\toprule
+$n$ & $|R|$ capped & BFS solved & A$^*$ solved & Median $\OPT$ & BFS exp. & A$^*$ exp.\\
+\midrule
+6  & 0/10  & 6/10 & 6/10  & 4.5 & 285   & 4.5\\
+7  & 7/10  & 7/10 & 8/10  & 2.5 & 13    & 2\\
+8  & 10/10 & 9/10 & 10/10 & 4   & 156   & 3\\
+9  & 10/10 & 6/10 & 8/10  & 4   & 671.5 & 3.5\\
+10 & 10/10 & 6/10 & 10/10 & 5   & 218.5 & 3\\
+\bottomrule
+\end{tabular}
+\caption{Ten random boards per size, target density 0.6, lengths 2 and 3.
+$|R|$ capped counts component enumerations reaching 200{,}000 layouts.
+$\OPT$ uses every board solved by either solver. Expansion medians use only
+boards both solved. A$^*$ uses $h_2$ throughout.}
 \label{tab:scale}
 \end{table}
 
-\begin{figure}[t]
+\begin{figure}[htbp]
 \centering
-\includegraphics[width=\linewidth]{figures/scaling.pdf}
-\caption{Median layouts expanded on random layouts (left) and on the hardest
-layout of each component (right).}
+\ScalingPlot
+\caption{Median expansions plus one for boards solved by both methods.
+Left pools both length choices at target density 0.6. Right pools retained
+hard layouts by size. Sizes with fewer than three qualifying boards are omitted.}
 \label{fig:scale}
 \end{figure}
 
-\paragraph{The state space explodes but random puzzles stay shallow.}
-Table~\ref{tab:scale}: the reachable component of a random layout grows from a
-few thousand layouts at $6\times6$ to more than $2\cdot10^5$ for most $7\times7$
-layouts and every layout with $n\ge8$. Yet the median $\OPT$ of a random layout
-stays between 1 and 5 for every $n$ and density we tried. Exhaustive
-exploration becomes infeasible quickly, while finding an optimal solution stays
-easy. In this regime A$^*$+$h_2$ wins by orders of magnitude (median $\le 5$
-expansions against thousands for BFS, Figure~\ref{fig:scale} left), because
-when $\OPT$ is small the blocker bound is close to exact. A$^*$ also finished 17
-instances on which BFS hit the cap.
+\paragraph{Reachable space and solution depth.}
+At target density 0.6 with lengths 2 and 3, all 30 component enumerations
+at $n=8,9,10$ reached the budget (Table~\ref{tab:scale}). Yet A$^*$ solved
+all ten $10\times10$ boards, with median $\OPT=5$. BFS solved six of them,
+with median $\OPT=3$ on that subset. Across all 300 random trials, both
+solvers found a solution on 236 and proved 28 unsolvable. A$^*$ solved 17
+more on which BFS reached its budget. Both reached the budget on the remaining
+19, whose solvability is unknown. Medians for solved boards therefore describe
+a selected subset.
 
 \paragraph{Hard layouts.}
-Taking the hardest layout of each component (feasible only for $n\le7$ under
-our cap) gives harder instances: median $\OPT$ is 7 on $6\times6$ and 9 on
-$7\times7$, with a maximum of 41 (a $7\times7$ layout at density 0.7). Here
-A$^*$+$h_2$ expands about 9--14\% of BFS's layouts (Figure~\ref{fig:scale}
-right), between the easy and hard regimes of Exp.~B.
+Of the 45 retained hardest layouts, 31 were $6\times6$ (median $\OPT=7$),
+13 were $7\times7$ (median $\OPT=9$), and one was $8\times8$ ($\OPT=6$,
+91{,}992 reachable layouts). The largest observed $\OPT$ was 41 on a
+$7\times7$ board at target density 0.7. Median A$^*$+$h_2$ expansions were
+67 versus 730 for BFS on the $6\times6$ boards, and 451 versus 5{,}576 on
+the $7\times7$ boards (Figure~\ref{fig:scale}).
 
 \paragraph{Longer vehicles.}
-Allowing length-4 vehicles (feedback note 2) makes random layouts unsolvable
-more often (on $6\times6$, 11 of 30 against 4 of 30 with lengths $\{2,3\}$) and,
-at equal density, gives smaller components (median 4{,}663 against 7{,}381 at
-density 0.5). Longer vehicles have fewer positions, but each one blocks more.
+On $6\times6$ boards, the searches proved 11 of 30 random boards unsolvable
+when length 4 was allowed, compared with 4 of 30 using only lengths 2 and
+3. At target density 0.5 the median component sizes were 4{,}663.5 and
+7{,}381.5, respectively (10 trials per group). These comparisons describe
+this generator and the sampled boards.
 
 \section{Discussion and Conclusion}
 
-One BFS answers all three of our questions exactly, and counting shortest paths
-answers uniqueness at almost no extra cost. Uniqueness turns out to be rare
-under the strict definition. For optimal solving, the benefit of our admissible
-heuristics depends on the regime. They prune strongly when $\OPT$ is small,
-including random layouts on large boards, where BFS cannot finish. On the
-hardest $6\times6$ puzzles the lower bound is far below $\OPT$, and the cheaper
-BFS wins in wall-clock time. This answers the question in our proposal of
-whether greedy-looking, at-a-glance information captures difficulty: mostly
-not. Hard puzzles require many moves away from the target's row, which blocker
-counts do not see, and crowding predicts difficulty better than blockers.
-Finally, generalizing the board makes the state space explode while typical
-puzzles stay easy; hard instances are rare and must be searched for, which fits
-the fact that PSPACE-hardness relies on carefully constructed gadgets.
+BFS recovers a shortest move sequence, and counting paths through the first
+goal layer determines uniqueness. In the database sample, vehicle count and
+occupied area correlate more strongly with optimal length than the number of
+initial blockers. For 41--51 moves, BFS has the shorter median runtime even
+though A$^*$ expands fewer layouts. On generated boards, A$^*$ solved 17
+layouts on which BFS reached its state limit.
 
 \paragraph{Limitations and future work.}
-Our heuristics are simple; a stronger bound, for example from a dependency
-graph of blockers or from pattern databases, would be needed to beat BFS on hard
-$6\times6$ puzzles. Our generated-board experiments are capped at $2\cdot10^5$
-layouts and use few samples per setting. We did not treat fixed walls, which
-81\% of the database's puzzles use, or the Klotski extension.
+Stratification by optimal length, the generator's exit-row restriction and
+search cutoffs constrain estimates of puzzle frequencies. A further experiment
+could compare $h_2$ with a bound based on dependencies among blockers,
+measuring both the saved expansions and the evaluation cost.
 
 \paragraph{Contributions.}
 [Fill in: who did what.]
