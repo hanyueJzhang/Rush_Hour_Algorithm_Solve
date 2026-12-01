@@ -701,7 +701,7 @@ $\OPT$ & A$^*$ exp. & A$^*$ stored & A$^*$ ms & IDA$^*$ exp. & IDA$^*$ ms & Capp
 14 & 1{,}232 & 1{,}342 & 31.4 & cap reached & 14{,}277 & 5/5\\
 \bottomrule
 \end{tabular}
-\caption{Medians over five runs at each shown depth. IDA$^*$ time measures
+\caption{Medians over five puzzles at each shown depth. IDA$^*$ time measures
 elapsed time until solution or cutoff. The last column counts cutoffs.}
 \label{tab:ida}
 \end{table}
@@ -777,7 +777,10 @@ goal layer determines uniqueness. In the database sample, vehicle count and
 occupied area correlate more strongly with optimal length than the number of
 initial blockers. For 41--51 moves, BFS has the shorter median runtime even
 though A$^*$ expands fewer layouts. On generated boards, A$^*$ solved 17
-layouts on which BFS reached its state limit.
+layouts on which BFS reached its state limit. On larger boards the reachable
+space quickly exceeds our search budget while random layouts remain shallow,
+so hard instances are rare and must be searched for. IDA$^*$ is impractical
+here because commuting moves create many transpositions that it re-expands.
 
 \paragraph{Limitations and future work.}
 Stratification by optimal length, the generator's exit-row restriction and
@@ -786,7 +789,11 @@ could compare $h_2$ with a bound based on dependencies among blockers,
 measuring both the saved expansions and the evaluation cost.
 
 \paragraph{Contributions.}
-[Fill in: who did what.]
+Xin Chen helped choose the puzzle and wrote the project proposal.
+Hanyue Zhang wrote the full problem formulation and the first complete version
+of the solvers, experiments, and report.
+Qinchuan Zhang wrote the second-round revision, including the added examples,
+the refined complexity analysis, and the expanded discussion of the experiments.
 
 \begin{thebibliography}{9}\small
 \bibitem{flake} G.~W. Flake and E.~B. Baum. Rush Hour is PSPACE-complete, or ``Why you should generously tip parking lot attendants''. \emph{Theoretical Computer Science}, 270(1--2):895--911, 2002.
