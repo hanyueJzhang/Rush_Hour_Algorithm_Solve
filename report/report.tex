@@ -559,10 +559,10 @@ proposal example they report 21 and 59 expansions, respectively.
 
 \paragraph{IDA$^*$.}
 IDA$^*$~\cite{korf} runs a depth-first search at each threshold $\theta$
-and raises it to the smallest cost that exceeded $\theta$. An ordinary layout
-at sliding depth $g$ costs at least $g+1$ to solve because $\OUT$ is still
-required. In particular a clear row can finish a contour only when
-$g+1\le\theta$, including when $h=0$. An optimal path has no repeated layout
+and raises it to the smallest cost that exceeded $\theta$. With either $h_1$
+or $h_2$, an exit-ready layout has $h=1$, so the search accepts it at
+sliding depth $g$ only when $g+1\le\theta$. The extra step pays for $\OUT$.
+An optimal path has no repeated layout
 and each of its prefixes has $g+h\le\OPT$. Hence path-cycle pruning preserves
 an optimum, thresholds cannot skip past $\OPT$ before finding it, and a
 completed successful search returns an optimal solution.
@@ -610,6 +610,12 @@ compared BFS and A$^*$+$h_2$ only. They agreed on 309 completed pairs
 (236 random boards solved, 28 random boards proved unsolvable, and 45
 hard boards solved). The test suite also replays returned moves for legality
 and checks the proposal example's $\OPT=3$ and $N=5$.
+
+We also checked a $4\times7$ board with rows \texttt{...A...},
+\texttt{XX.A...}, \texttt{.......}, and \texttt{.......},
+from top to bottom. BFS, A$^*$ with $h_2$, and IDA$^*$ with $h_2$ all
+returned $\OPT=2$. BFS counting gave $N=1$. The unique optimum slides
+$A$ down two cells and then takes $\OUT$.
 
 \subsection{Exp.~B: what makes a puzzle hard}
 
